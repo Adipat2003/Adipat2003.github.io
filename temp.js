@@ -4,6 +4,7 @@ const height = 400 - margin.top - margin.bottom;
 
 const x = d3.scaleTime().rangeRound([0, width]);
 const y = d3.scaleLinear().rangeRound([height, 0]);
+const volumeY = d3.scaleLinear().rangeRound([height, 0]);
 
 const tooltip = d3.select("body")
           .append("div")
@@ -221,12 +222,11 @@ const svg2 = d3.select("#chart-container-2")
         const x0 = x.invert(xCoord);
         const i = bisectDate(filteredData, x0, 1);
         const d0 = filteredData[i - 1];
-        const d1 = filteredData[i];
+        const d1 = filteredData[i] || d0;
         const d = x0 - d0.date > d1.date - x0 ? d1 : d0;
         const xPos = x(d.date);
         const yPos = y(d.high);
         
-        console.log(yPos)
         circle
           .attr("cx", xPos)
           .attr("cy", yPos);
@@ -260,18 +260,18 @@ function loadDataAndDrawGraph2(year) {
     svg2.selectAll("*").remove();
 
     x.domain(d3.extent(filteredData, d => d.date));
-    y.domain([0, d3.max(filteredData, d => d.volume)]);
+    volumeY.domain([0, d3.max(filteredData, d => d.volume)]);
 
     svg2.append("g")
       .attr("transform", `translate(0,${height})`)
       .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat('%B %Y')));
 
     svg2.append("g")
-      .call(d3.axisLeft(y));
+      .call(d3.axisLeft(volumeY));
 
     const line = d3.line()
       .x(d => x(d.date))
-      .y(d => y(d.volume));
+      .y(d => volumeY(d.volume));
 
     svg2.append("path")
       .datum(filteredData)
@@ -286,9 +286,12 @@ function loadDataAndDrawGraph2(year) {
       .attr("text-anchor", "middle")
       .style("font-size", "16px")
       .style("text-decoration", "underline")
-      .text(`Trading Volume ($) for ${year}`);
+      .text(`Trading Volume (shares) for ${year}`);
       
       const makeAnnotations = d3.annotation().annotations(annotation_vals[Number(year)- 2016])
       svg2.append("g").call(makeAnnotations)
   });
 }
+
+loadDataAndDrawGraph(years[currentYearIndex]);
+loadDataAndDrawGraph2(years[currentYearIndex]);
